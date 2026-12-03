@@ -79,12 +79,12 @@ class GetStockStatusById implements GetStockStatusByIdInterface
             return $result;
         }
 
-        foreach ($skus as $sku) {
-            $productId = $this->getProductId($sku, $skus);
-            if (null === $productId) {
+        // $skus is keyed by product id: no search per SKU needed
+        foreach ($skus as $productId => $sku) {
+            if (!(int)$productId) {
                 continue;
             }
-            $result[$productId] = (bool)$this->isProductSalable->execute($sku, $stockId);
+            $result[(int)$productId] = (bool)$this->isProductSalable->execute((string)$sku, $stockId);
         }
 
         return $result;
@@ -123,6 +123,9 @@ class GetStockStatusById implements GetStockStatusByIdInterface
      * @param string[] $skus
      *
      * @return int|null
+     */
+    /**
+     * @deprecated no longer used: execute() reads the product id from the keys of $skus
      */
     private function getProductId(string $sku, array $skus): ?int
     {

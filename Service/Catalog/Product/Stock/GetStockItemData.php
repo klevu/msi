@@ -120,17 +120,20 @@ class GetStockItemData implements GetStockItemDataInterface
     private function mapResult(array $stockItems): array
     {
         $stockData = [];
+        // one lookup table instead of scanning every SKU for each row
+        $productIdBySku = [];
+        foreach ($this->skus ?? [] as $skuProductId => $sku) {
+            if (!isset($productIdBySku[(string)$sku])) {
+                $productIdBySku[(string)$sku] = $skuProductId;
+            }
+        }
         foreach ($stockItems as $stockItem) {
             $productId = null;
             if (isset($stockItem['product_id'])) {
                 $productId = $stockItem['product_id'];
                 unset($stockItem['product_id']);
             } elseif (isset($stockItem['sku'])) {
-                $currentSku = $stockItem['sku'] ?? null;
-                $productSkuMap = array_filter($this->skus, static function (string $sku) use ($currentSku) {
-                    return $currentSku === $sku;
-                });
-                [$productId] = array_keys($productSkuMap);
+                $productId = $productIdBySku[(string)$stockItem['sku']] ?? null;
                 unset($stockItem['sku']);
             }
             if ($productId) {
